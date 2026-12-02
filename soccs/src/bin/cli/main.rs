@@ -9,7 +9,7 @@ use dl_options::DlOptions;
 use pathfinder::diff_solver::post_processing_v5::DisplayResult;
 use soccs::dl::{DLmode, OutFiles, RawSoc, Setup, SolvedSoC, StopAfter};
 use soccs::dl::builders::cg::{BtHandler, CgBuilder, SbHandler};
-use soccs::dl::cg_original::cipher::{Cipher, name_to_cipher, prince};
+use soccs::dl::cg_original::cipher::{Cipher, name_to_cipher, prince, qarma128};
 use soccs::dl::progress::{MyStyledSpinner, Progress};
 use crate::batches::*;
 
@@ -49,6 +49,11 @@ fn main() {
                     let mut prince = prince::Prince::new();
                     prince.set_num_rounds(num_rounds);
                     Box::new(prince)
+                } else if cipher == "qarma128".to_string() {
+
+                    let mut qarma128 = qarma128::Qarma128::new();
+                    qarma128.set_num_rounds(num_rounds);
+                    Box::new(qarma128)
                 } else {
                     match name_to_cipher(cipher.as_ref()) {
                         Some(c) => c,
@@ -107,6 +112,11 @@ fn main() {
                     let mut prince = prince::Prince::new();
                     prince.set_num_rounds(num_rounds);
                     Box::new(prince)
+                } else if cipher == "qarma128".to_string() {
+
+                    let mut qarma128 = qarma128::Qarma128::new();
+                    qarma128.set_num_rounds(num_rounds);
+                    Box::new(qarma128)
                 } else {
                     match name_to_cipher(cipher.as_ref()) {
                         Some(c) => c,
@@ -209,6 +219,11 @@ fn main() {
                         let mut prince = prince::Prince::new();
                         prince.set_num_rounds(settings.num_rounds);
                         Box::new(prince)
+                    } else if settings.cipher == "qarma128".to_string() {
+
+                        let mut qarma128 = qarma128::Qarma128::new();
+                        qarma128.set_num_rounds(settings.num_rounds);
+                        Box::new(qarma128)
                     } else {
                         match name_to_cipher(&settings.cipher) {
                             Some(c) => c,

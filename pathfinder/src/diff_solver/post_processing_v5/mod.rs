@@ -1,3 +1,12 @@
+// --------NEW ------------------------------
+use std::collections::HashSet;
+use std::fs::File;
+use std::sync::mpsc::sync_channel;
+use std::io::Write;
+use std::thread::spawn;
+// ------------------------------------------
+use crate::diff_solver::post_processing_v5::hull_calc::extract_all_paths_core;
+
 use std::fmt::Debug;
 use std::num::NonZeroUsize;
 use std::ops::Range;
@@ -14,12 +23,14 @@ use crush::soc::Id;
 pub use hull_calc::{DisplayResult, ProcessedResult};
 pub use logging::TraceLogger;
 pub use sess_handling::{InnerWeight, SessEstimate};
+use vob::Vob;
 
 use crate::code_gen::SBoxHandler;
 use crate::diff_solver::post_processing_v5::hull_calc::{BuildMode, ResultSectionBuilder};
 // todo fix reference to old mod
 use crate::diff_solver::post_processing_v5::logging::{Cache, LogType};
 use crate::diff_solver::post_processing_v5::sess_handling::*;
+use crate::diff_solver::post_processing_v5::utils::path::{Path, DisplayPath};
 
 mod sess_handling;
 mod logging;
@@ -53,6 +64,7 @@ pub fn start_post_processing<B, S, P> (
     handlers: Handlers<B, S>,
     progress: P,
     _cipher_name: String,
+    soft_lim: usize,
     tx: Sender<LogType>,
     mode: AnalysisMode,
 
@@ -64,6 +76,44 @@ pub fn start_post_processing<B, S, P> (
 {
     let main_pb = progress.new_progress_bar(5);
     main_pb.set_message("Starting PP!");
+
+    let block_size = handlers.bt_handler.sbox_layer_size(); //ciphers block size, number of bits
+    let sink_depth = master.get_sink_level_index(); //depth of the sink
+    let num_rounds = sink_depth / block_size; //number of rounds
+
+    //Determines which mode used
+    let mode_str = match &mode {
+        AnalysisMode::Differential => "diff",
+        AnalysisMode::Linear => "lin",
+    };
+
+    // Write evey path to file, 
+    {
+        let master_arc = Arc::new(master.clone()); // extract_all_paths_core needs Arc<Shard>
+
+        //Creates a filename based on cipher name, soft limit and mode
+        let filename = format!(
+                "results/{}_lim{}_mode_{}_all_paths.txt",
+                _cipher_name, soft_lim, mode_str,
+            );
+        //Creates the file
+        let mut file = File::create(&filename).expect("Could not create paths file");
+        
+        //num_rounds to get all
+        for round in 0..num_rounds-1 {
+            //start and end depth for this round
+            let start_depth = round * block_size;
+            let end_depth = start_depth + block_size;
+        
+            writeln!(file, "Paths from depth {} to {}", start_depth, end_depth).unwrap();
+            let path_count = write_unique_paths_to_file(master_arc.clone(), start_depth, end_depth, &mut file);
+            writeln!(file, "--- {} distinct paths found ---", path_count).unwrap();
+            writeln!(file).unwrap();
+        }
+    }
+    // -------------------------------------------------------------------
+    // -----------------------------------------------------------------------
+
     //quickfix, out destination to be given as param, not created here
 
     // let mut meta_data_out_file = current_dir().expect("Couldn't access current working directory...");
@@ -102,6 +152,7 @@ pub fn start_post_processing<B, S, P> (
     main_pb.set_message("Calculating hull");
     let master = Arc::new(master);
 
+
     // Make the "result" template, containing the metadata the final results will contain.
     let generic_result_builder = ResultSectionBuilder::new(
         BuildMode::Template,
@@ -127,6 +178,47 @@ pub fn start_post_processing<B, S, P> (
     res
 }
 
+// writes all unique paths from start_depth to end_depth, and returns number of distinct paths found
+pub fn write_unique_paths_to_file(
+    master: Arc<Shard>,
+    start_depth: Depth,
+    end_depth: Depth,
+    file: &mut File,
+) -> usize {
+
+    //Get start level and nodes on this level.
+    let start_level = master.level(start_depth).expect("Missing start level");
+    let start_nodes = start_level.get_nodes();
+
+    // Keep track of all paths found, to avoid duplicates.
+    let mut paths: HashSet<Vob> = HashSet::new();
+
+    // For each start node, extract all paths to the end depth, and write them to file.
+    for (_, node) in start_nodes.iter() {
+        // tx sends, rx receives, extract_all_paths_core need this to send paths back
+        let (tx, rx) = sync_channel(1000); 
+        
+        let master_clone = master.clone();
+        let node_clone = node.clone();
+        let producer_thrad = spawn(move ||{
+            let mut path = Vob::new();
+            extract_all_paths_core(master_clone, &mut path ,&node_clone, start_depth, end_depth, &tx);
+        });
+        //no more paths, close channel
+        
+        //for each path received, check if seen before
+        for received_path in rx {
+            let bits: Vob = received_path.into(); //converts to bit vector
+            //Try to insert into paths, if evaluates to true if path is not seen before
+            if paths.insert(bits.clone()) {
+                //write path to file
+                writeln!(file, "{:?}", bits).expect("Could not write path to file");
+            }
+        }
+    }
+    //number of paths found
+    paths.len()
+}
 // =============================================================================================
 
 impl SolvedSocMeta {

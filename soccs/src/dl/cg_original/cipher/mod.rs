@@ -112,6 +112,9 @@ pub mod skinny128;
 pub mod skinny64;
 pub mod tc05;
 pub mod twine;
+pub mod aria;
+pub mod serpent;
+pub mod qarma128;
 
 /// Converts the name of a cipher to an instance of that cipher.
 pub fn name_to_cipher(name: &str) -> Option<Box<dyn Cipher + Send>> {
@@ -143,6 +146,9 @@ pub fn name_to_cipher(name: &str) -> Option<Box<dyn Cipher + Send>> {
         "skinny128" => Some(Box::new(skinny128::Skinny128::new())),
         "twine" => Some(Box::new(twine::Twine::new())),
         "tc05" => Some(Box::new(tc05::TC05::new())),
+        "aria" => Some(Box::new(aria::Aria::new())),
+        "serpent" => Some(Box::new(serpent::Serpent::new())),
+        "qarma128" => Some(Box::new(qarma128::Qarma128::new())),
         _ => None,
     }
 }

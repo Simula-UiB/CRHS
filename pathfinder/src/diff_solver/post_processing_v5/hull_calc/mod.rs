@@ -266,7 +266,7 @@ pub(crate) fn extract_all_paths_concurrently<P>(master: Arc<Shard>,
     (tx, rx)
 }
 
-fn extract_all_paths_core(master: Arc<Shard>,
+pub(crate) fn extract_all_paths_core(master: Arc<Shard>,
                           path: &mut Vob,
                           current_node: &Node,
                           current_depth: Depth,

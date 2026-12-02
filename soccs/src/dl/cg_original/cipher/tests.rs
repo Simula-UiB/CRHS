@@ -2,7 +2,7 @@
  */
 macro_rules! test_linear_layer {
     ($impl:path) => {
-        #[test]
+        #[cfg(test)]
         #[allow(unused_imports)]
         use proptest::prelude::*;
 
@@ -28,7 +28,7 @@ macro_rules! test_linear_layer {
 
 macro_rules! test_encryption_decryption {
     ($impl:path) => {
-        #[test]
+        #[cfg(test)]
         #[allow(unused_imports)]
         use proptest::prelude::*;
 

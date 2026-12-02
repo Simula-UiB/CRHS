@@ -239,6 +239,7 @@ impl CgBuilder {
             for _ in 0..cipher.num_sboxes() {
                 let sbox = cipher.sbox(sbox_pos);
                 sbox_pos += 1;
+                
                 sbox_size_in[r].push(sbox.size_in());
                 sbox_size_out[r].push(sbox.size_out());
 

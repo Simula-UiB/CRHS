@@ -11,6 +11,7 @@ vob = "2.0.2"
 console = { version = "0.13.0", optional = false }
 num-bigint = "0.3.0"
 num-traits = { version = "0.2.14", optional = false }
+nom = "4.2.3"
 
 # to be moved into dev deps?
 indicatif = "^0.15.0"

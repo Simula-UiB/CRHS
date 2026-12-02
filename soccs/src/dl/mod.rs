@@ -450,6 +450,7 @@ impl<B, S, F> SolvedSoC<B, S, F>
                                                    self.bt_handler.nr_of_rounds(),
 
                                            ),
+                                           self.setup.soft_lim,
                                            tx,
                                            self.setup.mode.clone().into()
 
